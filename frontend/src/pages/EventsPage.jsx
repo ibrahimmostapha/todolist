@@ -465,6 +465,7 @@ export default function EventsPage() {
         selectedDate={selectedDate}
         formattedDate={formatLongDate(selectedDate)}
         dayEvents={selectedDayEvents}
+        eventsByDate={eventsByDate}
         editingEvent={editingEvent}
         onClose={() => {
           setModalOpen(false);

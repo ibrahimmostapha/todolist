@@ -12,6 +12,7 @@ export default function EventModal({
   selectedDate,
   formattedDate,
   dayEvents,
+  eventsByDate,
   editingEvent,
   onClose,
   onSave,
@@ -99,6 +100,22 @@ export default function EventModal({
       return;
     }
 
+    const editingId = mode === 'edit' && editingEvent ? editingEvent.id : null;
+    const targetDayEvents = (eventsByDate && eventsByDate[eventDate]) || [];
+    const conflictingEvent = targetDayEvents.find((ev) => {
+      if (editingId !== null && ev.id === editingId) return false;
+      const evStart = parseTimeMinutes(ev.start_time);
+      const evEnd = parseTimeMinutes(ev.end_time);
+      return evStart !== null && evEnd !== null && evStart < endMinutes && evEnd > startMinutes;
+    });
+
+    if (conflictingEvent) {
+      setError(
+        `This time slot is already reserved by "${conflictingEvent.title}" (${conflictingEvent.start_time} - ${conflictingEvent.end_time}). Please choose a different time.`
+      );
+      return;
+    }
+
     setSaving(true);
     setError('');
     try {
@@ -109,7 +126,7 @@ export default function EventModal({
           start_time: startTime,
           end_time: endTime,
         },
-        mode === 'edit' && editingEvent ? editingEvent.id : null
+        editingId
       );
       onClose();
     } catch (err) {

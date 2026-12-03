@@ -10,7 +10,7 @@ A simple, responsive full-stack **To-Do List** and **Calendar & Events** web app
   - Monthly calendar view (Monday–Sunday) with previous/next month navigation and visual highlighting for today's date and dates with scheduled events.
   - Click any date (or **Add Event**) to view events for that day or open a pop-up form to create an event with title, date, start time, and end time.
   - Edit existing events, delete events with confirmation, and view all events on dates with multiple bookings without overcrowding the calendar.
-  - Frontend and backend validation for required fields and ensuring end time is later than start time.
+  - Frontend and backend validation for required fields, ensuring end time is later than start time, and preventing overlapping events in already reserved time slots.
 - **Persistent Storage:** All users, tasks, and events are stored in PostgreSQL with strict per-user data isolation.
 
 ## Technologies Used

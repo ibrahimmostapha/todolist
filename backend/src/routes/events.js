@@ -134,6 +134,32 @@ router.get('/', async (req, res, next) => {
   }
 });
 
+async function findOverlappingEvent(userId, eventDate, startTime, endTime, excludeEventId = null) {
+  const params = [userId, eventDate, endTime, startTime];
+  let excludeClause = '';
+
+  if (excludeEventId !== null) {
+    params.push(excludeEventId);
+    excludeClause = ` AND id <> $${params.length}`;
+  }
+
+  const result = await pool.query(
+    `SELECT id, title,
+            TO_CHAR(start_time, 'HH24:MI') AS start_time,
+            TO_CHAR(end_time, 'HH24:MI') AS end_time
+     FROM events
+     WHERE user_id = $1
+       AND event_date = $2
+       AND start_time < $3::time
+       AND end_time > $4::time${excludeClause}
+     ORDER BY start_time ASC
+     LIMIT 1`,
+    params
+  );
+
+  return result.rows[0] || null;
+}
+
 router.post('/', async (req, res, next) => {
   try {
     const { data, error } = validateEventInput({
@@ -145,6 +171,18 @@ router.post('/', async (req, res, next) => {
 
     if (error) {
       return res.status(400).json({ error });
+    }
+
+    const conflict = await findOverlappingEvent(
+      req.user.id,
+      data.event_date,
+      data.start_time,
+      data.end_time
+    );
+    if (conflict) {
+      return res.status(409).json({
+        error: `This time slot is already reserved by "${conflict.title}" (${conflict.start_time} - ${conflict.end_time}). Please choose a different time.`,
+      });
     }
 
     const result = await pool.query(
@@ -198,6 +236,19 @@ router.patch('/:id', async (req, res, next) => {
 
     if (error) {
       return res.status(400).json({ error });
+    }
+
+    const conflict = await findOverlappingEvent(
+      req.user.id,
+      data.event_date,
+      data.start_time,
+      data.end_time,
+      eventId
+    );
+    if (conflict) {
+      return res.status(409).json({
+        error: `This time slot is already reserved by "${conflict.title}" (${conflict.start_time} - ${conflict.end_time}). Please choose a different time.`,
+      });
     }
 
     const result = await pool.query(
