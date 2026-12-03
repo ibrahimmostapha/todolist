@@ -4,6 +4,7 @@ import Navbar from './components/Navbar';
 import SignInPage from './pages/SignInPage';
 import SignUpPage from './pages/SignUpPage';
 import TodosPage from './pages/TodosPage';
+import EventsPage from './pages/EventsPage';
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -60,6 +61,14 @@ function AppRoutes() {
             element={
               <ProtectedRoute>
                 <TodosPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/events"
+            element={
+              <ProtectedRoute>
+                <EventsPage />
               </ProtectedRoute>
             }
           />
