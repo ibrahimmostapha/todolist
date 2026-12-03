@@ -21,16 +21,26 @@ export default function Navbar() {
         <nav className="nav-links" aria-label="Main navigation">
           {user ? (
             <>
-              <NavLink
-                to="/todos"
-                className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
-              >
-                My To-Do List
-              </NavLink>
-              <span className="nav-user">Hi, {user.name}</span>
-              <button type="button" className="btn btn-outline btn-sm" onClick={handleLogout}>
-                Logout
-              </button>
+              <div className="nav-tabs">
+                <NavLink
+                  to="/todos"
+                  className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
+                >
+                  To-Do List
+                </NavLink>
+                <NavLink
+                  to="/events"
+                  className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}
+                >
+                  Events
+                </NavLink>
+              </div>
+              <div className="nav-account">
+                <span className="nav-user">Hi, {user.name}</span>
+                <button type="button" className="btn btn-outline btn-sm" onClick={handleLogout}>
+                  Logout
+                </button>
+              </div>
             </>
           ) : (
             <>
