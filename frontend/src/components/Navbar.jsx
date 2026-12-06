@@ -15,7 +15,7 @@ export default function Navbar() {
       <div className={`navbar-inner ${user ? 'navbar-authed' : ''}`}>
         <Link to={user ? '/todos' : '/signin'} className="brand">
           <span className="brand-dot" aria-hidden="true" />
-          TaskFlow
+          TaskFlow version 2
         </Link>
 
         {user ? (
