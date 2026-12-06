@@ -1,0 +1,100 @@
+name: CI/CD - Build, Push & Deploy to K3s
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-and-push:
+    name: Build & Push Docker Images
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.vars.outputs.short_sha }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify backend syntax
+        run: |
+          node --check backend/src/index.js
+          node --check backend/src/db.js
+          node --check backend/src/routes/auth.js
+          node --check backend/src/routes/todos.js
+          node --check backend/src/routes/events.js
+
+      - name: Verify frontend production build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Generate image tag from commit SHA
+        id: vars
+        run: echo "short_sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/task-flow:taskflow-backend-${{ steps.vars.outputs.short_sha }}
+
+      - name: Build and push frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/task-flow:taskflow-frontend-${{ steps.vars.outputs.short_sha }}
+
+  deploy-k3s:
+    name: Deploy to K3s Cluster via Helm
+    needs: build-and-push
+    runs-on: self-hosted
+    env:
+      KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+      IMAGE_REPO: ${{ secrets.DOCKERHUB_USERNAME }}/task-flow
+      IMAGE_TAG: ${{ needs.build-and-push.outputs.image_tag }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Lint Helm chart
+        run: helm lint ./myapp
+
+      - name: Deploy with Helm to K3s
+        run: |
+          helm upgrade --install taskflow ./myapp \
+            --namespace m2-project \
+            --create-namespace \
+            --set backend.image.repository="${IMAGE_REPO}" \
+            --set backend.image.tag="taskflow-backend-${IMAGE_TAG}" \
+            --set frontend.image.repository="${IMAGE_REPO}" \
+            --set frontend.image.tag="taskflow-frontend-${IMAGE_TAG}" \
+            --set ingress.className=traefik \
+            --wait \
+            --timeout 5m
+
+      - name: Verify Kubernetes rollout & API health
+        run: |
+          kubectl get deployments,pods,svc,ingress -n m2-project
+          helm history taskflow -n m2-project
+          curl -sf -H "Host: taskflow.local" http://localhost/api/health
+          echo ""
