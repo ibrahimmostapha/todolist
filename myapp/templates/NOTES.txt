@@ -1,0 +1,18 @@
+{{ .Values.appConfig.appName }} (Helm release: {{ .Release.Name }}) has been deployed to namespace "{{ .Release.Namespace }}"!
+
+1. Check pod and resource status:
+   kubectl get all,configmap,secret,pvc,ingress -n {{ .Release.Namespace }}
+
+2. Frontend & Backend Images:
+   - Frontend: {{ .Values.frontend.image.repository }}:{{ .Values.frontend.image.tag }} ({{ .Values.replicas.frontend }} replicas)
+   - Backend:  {{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }} ({{ .Values.replicas.backend }} replicas)
+
+3. Access the Application:
+{{- if .Values.ingress.enabled }}
+   - Configured Ingress Hostname: http://{{ .Values.ingress.host }} (IngressClass: {{ .Values.ingress.className }})
+   - On K3s (VirtualBox NAT 8080->80): http://localhost:8080
+   - Test hostname routing: curl.exe -H "Host: {{ .Values.ingress.host }}" http://localhost:8080/api/health
+   - On Minikube: kubectl port-forward -n ingress-nginx svc/ingress-nginx-controller 8080:80
+{{- else }}
+   - Port-forward frontend service: kubectl port-forward svc/{{ .Release.Name }}-frontend 8080:{{ .Values.services.frontend.port }} -n {{ .Release.Namespace }}
+{{- end }}

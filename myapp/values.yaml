@@ -1,0 +1,63 @@
+# Default values for myapp (TaskFlow)
+
+frontend:
+  image:
+    repository: ibrahimmostapha/task-flow
+    tag: taskflow-frontend-v1
+    pullPolicy: IfNotPresent
+
+backend:
+  image:
+    repository: ibrahimmostapha/task-flow
+    tag: taskflow-backend-v1
+    pullPolicy: IfNotPresent
+
+database:
+  image:
+    repository: postgres
+    tag: 16-alpine
+    pullPolicy: IfNotPresent
+  storage:
+    size: 1Gi
+
+replicas:
+  frontend: 3
+  backend: 3
+  database: 1
+
+services:
+  frontend:
+    type: NodePort
+    port: 80
+    targetPort: 80
+  backend:
+    type: ClusterIP
+    port: 5000
+    targetPort: 5000
+  database:
+    type: ClusterIP
+    port: 5432
+    targetPort: 5432
+
+ingress:
+  enabled: true
+  # Use "traefik" for K3s or "nginx" for Minikube
+  className: traefik
+  host: taskflow.local
+  allowLocalhost: true
+
+env:
+  PORT: "5000"
+  CORS_ORIGIN: "*"
+  POSTGRES_DB: "todolist_db"
+  PGDATA: "/var/lib/postgresql/data/pgdata"
+
+appConfig:
+  appName: "TaskFlow"
+  environment: "production"
+  proxyBodySize: "10m"
+
+secrets:
+  POSTGRES_USER: "todolist_user"
+  POSTGRES_PASSWORD: "todolist_pass"
+  JWT_SECRET: "taskflow-helm-super-secret-jwt-key-2026"
