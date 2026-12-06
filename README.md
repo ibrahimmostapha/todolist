@@ -128,3 +128,4 @@ Open `http://localhost` in your web browser.
 | `POST` | `/api/events` | Bearer JWT | Create an event (`title`, `event_date`, `start_time`, `end_time`) |
 | `PATCH` | `/api/events/:id` | Bearer JWT | Update `title`, `event_date`, `start_time`, and/or `end_time` |
 | `DELETE` | `/api/events/:id` | Bearer JWT | Delete an event |
+
